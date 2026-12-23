@@ -3,14 +3,39 @@ import { api } from "../../scripts/api.js";
 
 const ID = "TenSorLabsReferenceLoader";
 const LIMIT = 32;
+const VISIBLE_ROWS = 8;
+const ROW_HEIGHT = 72;
+const MIN_WIDTH = 440;
+const PORT_STEP = 76;
+const PORT_ROW = 24;
+
+// LiteGraph uses slot.pos for drawing, hit testing and cable endpoints.
+// Use native labels and keep the last socket of each line at the right edge.
+function layoutPorts(node, width = node.size[0]) {
+  const slots = node.outputs || [];
+  const columns = Math.max(1, Math.floor((width - 10) / PORT_STEP));
+  for (let i = 0; i < slots.length; i++) {
+    const row = Math.floor(i / columns);
+    const end = Math.min((row + 1) * columns, slots.length);
+    const x = width - 12 - (end - 1 - i) * PORT_STEP;
+    const y = 15 + row * PORT_ROW;
+    const port = slots[i];
+    if (port.pos?.[0] !== x || port.pos?.[1] !== y) port.pos = [x, y];
+  }
+  node.widgets_start_y = 4 + Math.ceil(slots.length / columns) * PORT_ROW;
+}
 const formats = {
   image: "png jpg jpeg webp bmp tif tiff".split(" "),
   video: "mp4 mov webm mkv m4v".split(" "),
   audio: "wav flac mp3 ogg m4a aac opus".split(" "),
 };
-const kindOf = name => Object.keys(formats).find(k =>
-  name.includes(".") && formats[k].includes(name.split(".").pop().toLowerCase()));
-const accept = list => list.map(s => "." + s).join(",");
+const kindOf = (name) =>
+  Object.keys(formats).find(
+    (k) =>
+      name.includes(".") &&
+      formats[k].includes(name.split(".").pop().toLowerCase()),
+  );
+const accept = (list) => list.map((s) => "." + s).join(",");
 const states = new WeakMap();
 
 async function upload(file, kind) {
@@ -18,83 +43,46 @@ async function upload(file, kind) {
   body.append("image", file, file.name);
   body.append("type", "input");
   body.append("subfolder", "10sorLabs");
-  const res = await api.fetchApi("/upload/image", {method:"POST", body});
+  const res = await api.fetchApi("/upload/image", { method: "POST", body });
   if (!res.ok) throw Error("Upload failed (" + res.status + ")");
   const data = await res.json();
   if (data.subfolder !== "10sorLabs" || kindOf(data.name) !== kind)
     throw Error("Unexpected upload response");
-  return {kind, name:data.name};
+  return { kind, name: data.name };
 }
 
 function create(node, name) {
   const host = document.createElement("div");
-  const root = host.attachShadow({mode:"open"});
+  const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `
-    <link rel="stylesheet" href="${new URL("./loader.css", import.meta.url)}">
-    <style>
-    .drag-handle {
-      display: grid;
-      grid-template-columns: repeat(2, 4px);
-      grid-template-rows: repeat(3, 4px);
-      gap: 3px;
-      padding: 8px 4px;
-      cursor: grab;
-      flex-shrink: 0;
-      touch-action: none;
-      user-select: none;
-    }
-  
-    .drag-handle span {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: #64748b;
-      transition: background .15s ease;
-    }
-  
-    .drag-handle:hover span {
-      background: #86f4d0;
-    }
-  
-    .drag-handle:active {
-      cursor: grabbing;
-    }
-  
-    article.dragging {
-      opacity: .45;
-      border-color: #86f4d0;
-      background: #243b3d;
-    }
-  
-    article.drag-over {
-      box-shadow: inset 0 2px 0 #86f4d0;
-    }
-  
-    article {
-      transition: background .15s ease, border-color .15s ease;
-    }
-  
-    button[title="Replace"] svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-    }
-  </style>
+    <link rel="stylesheet" href="${new URL("./loader.css?v=3", import.meta.url)}">
     <section>
       <header><strong><b>10</b>sorLabs</strong><span>REFERENCES</span><output></output></header>
       <main></main>
       <button class="drop"><i>＋</i><span>Drop files or <b>browse</b><small>Images · Video · Audio</small></span></button>
       <footer role="status"></footer>
     </section>`;
-  const $ = sel => root.querySelector(sel);
-  const list = $("main"), drop = $(".drop"), status = $("footer");
-  let items = [], busy = false, revision = 0;
-  const height = () => 148 + Math.min(items.length, 3) * 84;
+  const $ = (sel) => root.querySelector(sel);
+  const list = $("main"),
+    drop = $(".drop"),
+    status = $("footer");
+  let items = [],
+    busy = false,
+    revision = 0;
+  list.style.setProperty("--list-height", VISIBLE_ROWS * ROW_HEIGHT + "px");
+  const height = () => 128 + Math.min(items.length, VISIBLE_ROWS) * ROW_HEIGHT;
   function fit() {
-    const min = node.computeSize?.() ?? [384, 220];
-    node.setSize([Math.max(384, node.size[0], min[0]),
-      Math.max(min[1], height() + 42 + items.length * 22)]);
+    const width = Math.max(MIN_WIDTH, node.size[0]);
+    layoutPorts(node, width);
+    const min = node.computeSize?.() ?? [MIN_WIDTH, 0];
+    const w = Math.max(width, min[0]);
+    layoutPorts(node, w);
+    node.setSize([w, Math.max(min[1], height() + node.widgets_start_y + 18)]);
     node.setDirtyCanvas(true, true);
+  }
+  function restore() {
+    render();
+    fit();
   }
   function change(action) {
     node.graph?.beforeChange?.();
@@ -102,28 +90,30 @@ function create(node, name) {
       action();
       render();
       fit();
-    } finally { node.graph?.afterChange?.(); }
+    } finally {
+      node.graph?.afterChange?.();
+    }
   }
   function reorder(from, to) {
     if (busy || from === to) return;
-  
+
     change(() => {
       const [item] = items.splice(from, 1);
       items.splice(to, 0, item);
-  
+
       const [output] = node.outputs.splice(from, 1);
       node.outputs.splice(to, 0, output);
-  
+
       // Keep existing connections attached to their original files.
       node.outputs.forEach((slot, index) => {
         slot.slot_index = index;
-  
+
         for (const linkId of slot.links || []) {
           const link =
             node.graph?.getLink?.(linkId) ??
             node.graph?.links?.get?.(linkId) ??
             node.graph?.links?.[linkId];
-  
+
           if (link) link.origin_slot = index;
         }
       });
@@ -131,7 +121,11 @@ function create(node, name) {
   }
   function remove(i) {
     if (busy) return;
-    if (node.outputs[i]?.links?.length && !confirm("Remove this reference and disconnect its cables?")) return;
+    if (
+      node.outputs[i]?.links?.length &&
+      !confirm("Remove this reference and disconnect its cables?")
+    )
+      return;
     change(() => {
       node.removeOutput(i);
       items.splice(i, 1);
@@ -142,7 +136,9 @@ function create(node, name) {
     const input = document.createElement("input");
     input.type = "file";
     input.multiple = i < 0;
-    input.accept = accept(i < 0 ? Object.values(formats).flat() : formats[items[i].kind]);
+    input.accept = accept(
+      i < 0 ? Object.values(formats).flat() : formats[items[i].kind],
+    );
     input.onchange = () => add([...input.files], i);
     input.click();
   }
@@ -159,13 +155,17 @@ function create(node, name) {
           errors.push("Limit reached. Add another loader.");
           break;
         }
-        status.textContent = "Uploading " + (files.indexOf(file)+1) + " / " + files.length;
+        status.textContent =
+          "Uploading " + (files.indexOf(file) + 1) + " / " + files.length;
         try {
           const kind = kindOf(file.name);
-          if (!kind || (index >= 0 && kind !== items[index]?.kind)) throw Error("Unsupported format or wrong type");
+          if (!kind || (index >= 0 && kind !== items[index]?.kind))
+            throw Error("Unsupported format or wrong type");
           uploaded.push(await upload(file, kind));
           if (revision !== version) return;
-        } catch (e) { errors.push(file.name + " · " + e.message); }
+        } catch (e) {
+          errors.push(file.name + " · " + e.message);
+        }
       }
       if (uploaded.length && revision === version) {
         change(() => {
@@ -182,16 +182,22 @@ function create(node, name) {
   }
   function render() {
     node.outputs ??= [];
-    const counters = {image:0, video:0, audio:0};
+    const counters = { image: 0, video: 0, audio: 0 };
     list.replaceChildren();
     $("output").textContent = items.length + " / " + LIMIT;
     drop.disabled = busy || items.length >= LIMIT;
-    while (node.outputs.length > items.length) node.removeOutput(node.outputs.length - 1);
-    items.forEach(({name, kind}, i) => {
-      const label = kind + (++counters[kind]);
+    while (node.outputs.length > items.length)
+      node.removeOutput(node.outputs.length - 1);
+    items.forEach(({ name, kind }, i) => {
+      const label = kind + ++counters[kind];
       const type = kind.toUpperCase();
       if (!node.outputs[i]) node.addOutput(label, type);
-      Object.assign(node.outputs[i], {name:label, localized_name:label, type, slot_index:i});
+      Object.assign(node.outputs[i], {
+        name: label,
+        localized_name: label,
+        type,
+        slot_index: i,
+      });
       const row = document.createElement("article");
       row.innerHTML = `
   <div class="drag-handle" title="Drag to reorder"
@@ -223,71 +229,71 @@ function create(node, name) {
   <button title="Remove" aria-label="Remove file">×</button>
 `;
 
-const handle = row.querySelector(".drag-handle");
+      const handle = row.querySelector(".drag-handle");
 
-handle.addEventListener("pointerdown", e => {
-  if (busy || e.button !== 0) return;
+      handle.addEventListener("pointerdown", (e) => {
+        if (busy || e.button !== 0) return;
 
-  e.preventDefault();
-  e.stopPropagation();
+        e.preventDefault();
+        e.stopPropagation();
 
-  handle.setPointerCapture(e.pointerId);
-  row.classList.add("dragging");
+        handle.setPointerCapture(e.pointerId);
+        row.classList.add("dragging");
 
-  let targetIndex = i;
+        let targetIndex = i;
 
-  function move(ev) {
-    const rows = [...list.querySelectorAll("article")];
-      const bounds = list.getBoundingClientRect();
-  
-      if (ev.clientY < bounds.top + 24) {
-        list.scrollTop -= 12;
-      } else if (ev.clientY > bounds.bottom - 24) {
-        list.scrollTop += 12;
-      }
-  
-      let closest = Infinity;
-  
-      rows.forEach((r, index) => {
-        r.classList.remove("drag-over");
-  
-        const rect = r.getBoundingClientRect();
-        const center = rect.top + rect.height / 2;
-        const distance = Math.abs(ev.clientY - center);
-  
-        if (distance < closest) {
-          closest = distance;
-          targetIndex = index;
+        function move(ev) {
+          const rows = [...list.querySelectorAll("article")];
+          const bounds = list.getBoundingClientRect();
+
+          if (ev.clientY < bounds.top + 24) {
+            list.scrollTop -= 12;
+          } else if (ev.clientY > bounds.bottom - 24) {
+            list.scrollTop += 12;
+          }
+
+          let closest = Infinity;
+
+          rows.forEach((r, index) => {
+            r.classList.remove("drag-over");
+
+            const rect = r.getBoundingClientRect();
+            const center = rect.top + rect.height / 2;
+            const distance = Math.abs(ev.clientY - center);
+
+            if (distance < closest) {
+              closest = distance;
+              targetIndex = index;
+            }
+          });
+
+          if (targetIndex !== i) {
+            rows[targetIndex]?.classList.add("drag-over");
+          }
         }
+
+        function finish(ev) {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", finish);
+          handle.removeEventListener("pointercancel", finish);
+          handle.removeEventListener("lostpointercapture", finish);
+
+          row.classList.remove("dragging");
+
+          list.querySelectorAll("article").forEach((r) => {
+            r.classList.remove("drag-over");
+          });
+
+          if (ev.type === "pointerup" && targetIndex !== i) {
+            reorder(i, targetIndex);
+          }
+        }
+
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", finish);
+        handle.addEventListener("pointercancel", finish);
+        handle.addEventListener("lostpointercapture", finish);
       });
-  
-      if (targetIndex !== i) {
-        rows[targetIndex]?.classList.add("drag-over");
-      }
-    }
-  
-    function finish(ev) {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", finish);
-      handle.removeEventListener("pointercancel", finish);
-      handle.removeEventListener("lostpointercapture", finish);
-  
-      row.classList.remove("dragging");
-  
-      list.querySelectorAll("article").forEach(r => {
-        r.classList.remove("drag-over");
-      });
-  
-      if (ev.type === "pointerup" && targetIndex !== i) {
-        reorder(i, targetIndex);
-      }
-    }
-  
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", finish);
-    handle.addEventListener("pointercancel", finish);
-    handle.addEventListener("lostpointercapture", finish);
-  });
       row.querySelector("b").textContent = label;
       const filename = row.querySelector("small");
       filename.textContent = filename.title = name;
@@ -303,55 +309,102 @@ handle.addEventListener("pointerdown", e => {
         filename.textContent = "Preview unavailable · " + name;
         filename.className = "error";
       };
-      media.src = api.apiURL("/view?" + new URLSearchParams({filename:name, subfolder:"10sorLabs", type:"input"}));
+      media.src = api.apiURL(
+        "/view?" +
+          new URLSearchParams({
+            filename: name,
+            subfolder: "10sorLabs",
+            type: "input",
+          }),
+      );
       handle.after(media);
       list.append(row);
     });
+    layoutPorts(node);
   }
   drop.onclick = () => choose();
-  for (const type of ["pointerdown","mousedown","dblclick","wheel","click"])
-    host.addEventListener(type, e => e.stopPropagation());
-  for (const type of ["dragenter","dragover","dragleave","drop"])
-    host.addEventListener(type, e => {
+  for (const type of ["pointerdown", "mousedown", "dblclick", "wheel", "click"])
+    host.addEventListener(type, (e) => e.stopPropagation());
+  for (const type of ["dragenter", "dragover", "dragleave", "drop"])
+    host.addEventListener(type, (e) => {
       e.preventDefault();
       e.stopPropagation();
-      drop.classList.toggle("active", type === "dragover" || type === "dragenter");
+      drop.classList.toggle(
+        "active",
+        type === "dragover" || type === "dragenter",
+      );
       if (type === "drop") add([...e.dataTransfer.files]);
     });
   const widget = node.addDOMWidget(name, "TENSORLABS_MEDIA", host, {
-    serialize:true, hideOnZoom:false,
+    serialize: true,
+    hideOnZoom: false,
     getValue: () => JSON.stringify(items),
     setValue(value) {
       try {
         const parsed = JSON.parse(value || "[]");
-        if (!Array.isArray(parsed) || parsed.length > LIMIT || parsed.some(x =>
-          typeof x?.name !== "string" || !x.kind || kindOf(x.name) !== x.kind || /[\\/:]/.test(x.name)))
+        if (
+          !Array.isArray(parsed) ||
+          parsed.length > LIMIT ||
+          parsed.some(
+            (x) =>
+              typeof x?.name !== "string" ||
+              !x.kind ||
+              kindOf(x.name) !== x.kind ||
+              /[\\/:]/.test(x.name),
+          )
+        )
           throw Error("Invalid references");
         revision++;
         items = parsed;
-        queueMicrotask(render);
-      } catch { status.textContent = "Invalid references. Reload workflow."; }
+        queueMicrotask(restore);
+      } catch {
+        status.textContent = "Invalid references. Reload workflow.";
+      }
     },
-    getMinHeight: height, getHeight: height,
+    getMinHeight: height,
+    getHeight: height,
   });
-  widget.computeSize = width => [width || 360, height()];
+  widget.computeSize = (width) => [width || 360, height()];
   widget.serializeValue = () => JSON.stringify(items);
-  states.set(node, {render, fit, add});
-  return {widget};
+  states.set(node, { render, fit, add, restore, height });
+  return { widget };
 }
 
 app.registerExtension({
-  name:"10sorLabs.ReferenceLoader",
-  getCustomWidgets() { return {TENSORLABS_MEDIA:create}; },
+  name: "10sorLabs.ReferenceLoader",
+  getCustomWidgets() {
+    return { TENSORLABS_MEDIA: create };
+  },
   beforeRegisterNodeDef(Node, data) {
     if (data.name !== ID) return;
     // The server reserves 32 slots. Canvas sockets belong to the manifest.
-    for (const key of ["output","output_name","output_is_list","output_tooltips"])
+    for (const key of [
+      "output",
+      "output_name",
+      "output_is_list",
+      "output_tooltips",
+    ])
       if (Array.isArray(data[key])) data[key] = [];
     const proto = Node.prototype;
-    const created = proto.onNodeCreated, configured = proto.onConfigure;
-    proto.onNodeCreated = function(...args) {
-      const result = created?.apply(this,args);
+    const resize = proto.onResize;
+    const arrange = proto.arrange;
+    if (arrange)
+      proto.arrange = function (...args) {
+        layoutPorts(this);
+        return arrange.apply(this, args);
+      };
+    proto.onResize = function (size, ...args) {
+      const result = resize?.call(this, size, ...args);
+      layoutPorts(this, size[0]);
+      const state = states.get(this);
+      if (state && size[1] < state.height() + this.widgets_start_y + 18)
+        size[1] = state.height() + this.widgets_start_y + 18;
+      return result;
+    };
+    const created = proto.onNodeCreated,
+      configured = proto.onConfigure;
+    proto.onNodeCreated = function (...args) {
+      const result = created?.apply(this, args);
       this.color = "#2A2F3A";
       this.bgcolor = "#161B26";
       const state = states.get(this);
@@ -359,17 +412,17 @@ app.registerExtension({
       state?.fit();
       return result;
     };
-    proto.onConfigure = function(...args) {
-      const result = configured?.apply(this,args);
-      queueMicrotask(() => states.get(this)?.render());
+    proto.onConfigure = function (...args) {
+      const result = configured?.apply(this, args);
+      queueMicrotask(() => states.get(this)?.restore());
       return result;
     };
-    proto.onDragOver = e => !!e.dataTransfer?.types?.includes("Files");
-    proto.onDragDrop = function(e) {
+    proto.onDragOver = (e) => !!e.dataTransfer?.types?.includes("Files");
+    proto.onDragDrop = function (e) {
       const files = [...(e.dataTransfer?.files || [])];
       if (!files.length) return false;
       states.get(this)?.add(files);
       return true;
     };
-  }
+  },
 });
