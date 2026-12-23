@@ -6,23 +6,17 @@ const LIMIT = 32;
 const VISIBLE_ROWS = 8;
 const ROW_HEIGHT = 72;
 const MIN_WIDTH = 440;
-const PORT_STEP = 76;
-const PORT_ROW = 24;
-
-// LiteGraph uses slot.pos for drawing, hit testing and cable endpoints.
-// Use native labels and keep the last socket of each line at the right edge.
+// Keep the sockets on the canvas, independent of the scrolling DOM widget.
 function layoutPorts(node, width = node.size[0]) {
   const slots = node.outputs || [];
-  const columns = Math.max(1, Math.floor((width - 10) / PORT_STEP));
+  const step = Math.min(26, Math.floor(688 / Math.max(1, slots.length - 1)));
+  node.widgets_start_y = 4;
   for (let i = 0; i < slots.length; i++) {
-    const row = Math.floor(i / columns);
-    const end = Math.min((row + 1) * columns, slots.length);
-    const x = width - 12 - (end - 1 - i) * PORT_STEP;
-    const y = 15 + row * PORT_ROW;
     const port = slots[i];
+    const x = width - 10;
+    const y = 16 + i * step;
     if (port.pos?.[0] !== x || port.pos?.[1] !== y) port.pos = [x, y];
   }
-  node.widgets_start_y = 4 + Math.ceil(slots.length / columns) * PORT_ROW;
 }
 const formats = {
   image: "png jpg jpeg webp bmp tif tiff".split(" "),
@@ -56,6 +50,10 @@ function create(node, name) {
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `
     <link rel="stylesheet" href="${new URL("./loader.css?v=3", import.meta.url)}">
+    <style>
+      :host([data-ports]) { clip-path: inset(0 22px 0 0); }
+      :host([data-ports]) section { margin-right: 22px; }
+    </style>
     <section>
       <header><strong><b>10</b>sorLabs</strong><span>REFERENCES</span><output></output></header>
       <main></main>
@@ -183,6 +181,7 @@ function create(node, name) {
   function render() {
     node.outputs ??= [];
     const counters = { image: 0, video: 0, audio: 0 };
+    host.toggleAttribute("data-ports", items.length > 0);
     list.replaceChildren();
     $("output").textContent = items.length + " / " + LIMIT;
     drop.disabled = busy || items.length >= LIMIT;
@@ -195,6 +194,8 @@ function create(node, name) {
       Object.assign(node.outputs[i], {
         name: label,
         localized_name: label,
+        label: "\u200b", // Suppress only the canvas caption, retaining the socket name.
+        tooltip: label + " · " + name,
         type,
         slot_index: i,
       });
