@@ -5,7 +5,8 @@ const ID = "TenSorLabsReferenceLoader";
 const LIMIT = 32;
 const VISIBLE_ROWS = 8;
 const ROW_HEIGHT = 72;
-const MIN_WIDTH = 440;
+const OUTPUT_WIDTH = 112;
+const MIN_WIDTH = 560;
 // Keep the sockets on the canvas, independent of the scrolling DOM widget.
 function layoutPorts(node, width = node.size[0]) {
   const slots = node.outputs || [];
@@ -51,8 +52,8 @@ function create(node, name) {
   root.innerHTML = `
     <link rel="stylesheet" href="${new URL("./loader.css?v=3", import.meta.url)}">
     <style>
-      :host([data-ports]) { clip-path: inset(0 22px 0 0); }
-      :host([data-ports]) section { margin-right: 22px; }
+      :host([data-ports]) { clip-path: inset(0 ${OUTPUT_WIDTH}px 0 0); }
+      :host([data-ports]) section { margin-right: ${OUTPUT_WIDTH}px; }
     </style>
     <section>
       <header><strong><b>10</b>sorLabs</strong><span>REFERENCES</span><output></output></header>
@@ -194,7 +195,7 @@ function create(node, name) {
       Object.assign(node.outputs[i], {
         name: label,
         localized_name: label,
-        label: "\u200b", // Suppress only the canvas caption, retaining the socket name.
+        label,
         tooltip: label + " · " + name,
         type,
         slot_index: i,
@@ -397,6 +398,10 @@ app.registerExtension({
     proto.onResize = function (size, ...args) {
       const result = resize?.call(this, size, ...args);
       layoutPorts(this, size[0]);
+      if (size[0] < MIN_WIDTH) {
+        size[0] = MIN_WIDTH;
+        layoutPorts(this, MIN_WIDTH);
+      }
       const state = states.get(this);
       if (state && size[1] < state.height() + this.widgets_start_y + 18)
         size[1] = state.height() + this.widgets_start_y + 18;
@@ -406,6 +411,8 @@ app.registerExtension({
       configured = proto.onConfigure;
     proto.onNodeCreated = function (...args) {
       const result = created?.apply(this, args);
+      this.properties ??= {};
+      this.properties.tenSorOutputWidth = OUTPUT_WIDTH;
       this.color = "#2A2F3A";
       this.bgcolor = "#161B26";
       const state = states.get(this);
@@ -414,7 +421,16 @@ app.registerExtension({
       return result;
     };
     proto.onConfigure = function (...args) {
+      const saved = args[0];
+      const savedWidth = Number(saved?.size?.[0]);
+      const oldRail = saved?.properties?.tenSorOutputWidth;
       const result = configured?.apply(this, args);
+      // Upgrade older saved nodes once. Keep the existing media area intact.
+      if (savedWidth > 0 && !oldRail && saved?.outputs?.length) {
+        this.setSize([Math.max(MIN_WIDTH, savedWidth + OUTPUT_WIDTH - 22), this.size[1]]);
+      }
+      this.properties ??= {};
+      this.properties.tenSorOutputWidth = OUTPUT_WIDTH;
       queueMicrotask(() => states.get(this)?.restore());
       return result;
     };
