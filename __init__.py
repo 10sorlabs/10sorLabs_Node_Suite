@@ -20,3 +20,18 @@ try:
 except Exception:
     import logging
     logging.exception("[10sorLabs] Qwen encoder unavailable. Check qwen_batch.py and ComfyUI version.")
+
+# Keep the existing suite available if the optional dataset files are missing.
+try:
+    from .dataset_slots import DatasetSlots, DatasetSave
+    NODE_CLASS_MAPPINGS.update({
+        "TenSorLabsDatasetSlots": DatasetSlots,
+        "TenSorLabsDatasetSave": DatasetSave,
+    })
+    NODE_DISPLAY_NAME_MAPPINGS.update({
+        "TenSorLabsDatasetSlots": "10sorLabs Dataset Review",
+        "TenSorLabsDatasetSave": "10sorLabs Dataset Save",
+    })
+except Exception:
+    import logging
+    logging.exception("[10sorLabs] Dataset tools unavailable. Check dataset_slots.py.")
