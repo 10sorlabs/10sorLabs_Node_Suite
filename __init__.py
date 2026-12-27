@@ -11,3 +11,12 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 }
 WEB_DIRECTORY = "./web"
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
+
+# Optional extension. An incompatible ComfyUI must not disable the other nodes.
+try:
+    from .qwen_batch import QwenBatch
+    NODE_CLASS_MAPPINGS["TenSorLabsQwenBatch"] = QwenBatch
+    NODE_DISPLAY_NAME_MAPPINGS["TenSorLabsQwenBatch"] = "10sorLabs Qwen 2.1 Prompt Encoder"
+except Exception:
+    import logging
+    logging.exception("[10sorLabs] Qwen encoder unavailable. Check qwen_batch.py and ComfyUI version.")
