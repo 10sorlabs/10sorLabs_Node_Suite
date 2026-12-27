@@ -35,3 +35,24 @@ try:
 except Exception:
     import logging
     logging.exception("[10sorLabs] Dataset tools unavailable. Check dataset_slots.py.")
+
+# 10sorLabs Camera Simulator
+
+try:
+    from .camera_simulator import CameraSimulator
+
+    NODE_CLASS_MAPPINGS.update({
+        "TenSorLabsCameraSimulator": CameraSimulator,
+    })
+
+    NODE_DISPLAY_NAME_MAPPINGS.update({
+        "TenSorLabsCameraSimulator": "10sorLabs Camera Simulator",
+    })
+
+except Exception:
+    import logging
+
+    logging.exception(
+        "[10sorLabs] Camera Simulator unavailable. "
+        "Check camera_simulator.py."
+    )
