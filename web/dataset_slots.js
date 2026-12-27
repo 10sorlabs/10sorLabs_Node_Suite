@@ -427,7 +427,7 @@ function create(node, name) {
       String(!all)
     );
 
-    $("#selected").disabled = !n;
+    $("#selected").disabled = !picked.length;
 
     $("#clear").disabled = !picked.length;
 
@@ -476,7 +476,7 @@ function create(node, name) {
 
     node.graph?.beforeChange?.();
 
-    state.mode = mode;
+    state.mode = picked.length ? "selected" : "all";
 
     state.picked = picked.sort(
       (a, b) => a - b
@@ -904,6 +904,10 @@ function create(node, name) {
 
       state = data;
 
+      state.mode = state.picked.length
+        ? "selected"
+        : "all";
+
     } catch {
 
       state = {
@@ -933,7 +937,7 @@ function create(node, name) {
     }
 
     state = {
-      mode: "selected",
+      mode: "all",
       picked: [],
       revision: data.revision,
       rows: data.rows,
