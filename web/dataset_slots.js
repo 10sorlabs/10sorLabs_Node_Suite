@@ -42,6 +42,34 @@ footer{padding-top:10px;color:var(--muted);font-size:12px}
 #zoom img{height:100%;width:100%;cursor:zoom-out}
 #close{position:absolute;top:8px;right:8px}
 [hidden]{display:none!important}
+main {
+  grid-template-columns: repeat(auto-fill, minmax(min(122px, 100%), 1fr));
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+article {
+  min-width: 0;
+  min-height: max-content;
+}
+
+nav, header {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 36px;
+}
+
+label {
+  min-height: 36px;
+  gap: 5px;
+  padding: 6px;
+}
+
+input {
+  flex-shrink: 0;
+}
 </style>
 <section>
 <header><strong><b>10</b>sorLabs</strong><span>DATASET REVIEW</span><output></output></header>
