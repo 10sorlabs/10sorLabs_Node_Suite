@@ -56,3 +56,11 @@ except Exception:
         "[10sorLabs] Camera Simulator unavailable. "
         "Check camera_simulator.py."
     )
+
+try:
+    from .moss_batch import MossBatch
+    NODE_CLASS_MAPPINGS["TenSorLabsMossBatch"] = MossBatch
+    NODE_DISPLAY_NAME_MAPPINGS["TenSorLabsMossBatch"] = "10sorLabs MOSS Image Prompt Encoder"
+except ImportError:
+    import logging
+    logging.exception("[10sorLabs] MOSS encoder unavailable. Check moss_batch.py and ComfyUI.")
