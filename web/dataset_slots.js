@@ -1,8 +1,8 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
-const REVIEW = "TenSorLabsDatasetSlots",
-  SAVE = "TenSorLabsDatasetSave";
+const REVIEW = "TenSorLabsDatasetSlots";
+const SAVE = "TenSorLabsDatasetSave";
 
 const panels = new WeakMap();
 
@@ -15,41 +15,44 @@ const initial = () => ({
 
 const template = `
 <style>
+
 :host {
   display: block;
   color-scheme: dark;
   font: 13px/1.35 Inter, system-ui, sans-serif;
-  color: #f2f6ff;
+  color: #eef3ff;
+
   --mint: #86f4d0;
-  --muted: #aebacf;
 }
 
 * {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 section {
-  padding: 5px 9px;
-  background: #161b26;
   height: 100%;
   display: flex;
   flex-direction: column;
+  gap: 9px;
+  padding: 7px;
+  background: #161b26;
 }
 
-header, nav, footer, .line {
+header,
+nav,
+label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
 
-header, nav, footer {
-  flex-shrink: 0;
-}
-
-header, nav {
+header,
+nav {
   flex-wrap: wrap;
-  height: auto;
-  min-height: 36px;
 }
 
 strong {
@@ -57,188 +60,205 @@ strong {
   letter-spacing: -.7px;
 }
 
-b, output {
+b,
+output,
+small {
   color: var(--mint);
 }
 
 header span {
   font-size: 10px;
-  letter-spacing: 1.55px;
-  color: var(--muted);
+  letter-spacing: 1.4px;
+  color: #b1bed2;
 }
 
-output {
+output,
+#clear,
+small {
   margin-left: auto;
-  font-weight: 650;
-  font-size: 12px;
-}
-
-nav {
-  margin: 6px 0 12px;
-  gap: 6px;
 }
 
 button {
-  color: #d8e2f1;
+  color: inherit;
   background: #242d3e;
   border: 1px solid #354057;
   border-radius: 8px;
   cursor: pointer;
-  padding: 7px 11px;
+  padding: 7px 10px;
   font: inherit;
 }
 
 button:hover,
-button:focus-visible,
-button[aria-pressed=true] {
-  border-color: #538b82;
+button[aria-pressed=true],
+article.active {
+  border-color: var(--mint);
   background: #213b3b;
   color: var(--mint);
 }
 
 button:disabled {
-  opacity: .42;
+  opacity: .45;
   cursor: default;
 }
 
-#clear {
-  margin-left: auto;
+/* =========================================
+   ADAPTIVE GALLERY
+========================================= */
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 main {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(122px, 100%), 1fr)
-  );
-  grid-auto-rows: max-content;
-  align-content: start;
-  gap: 9px;
-  padding-right: 4px;
-  flex: 1 1 0;
-  min-height: 0;
-  height: auto;
-  overflow-y: auto;
-  overflow-x: hidden;
+  height: 100%;
+  overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-gutter: stable;
-  scrollbar-color: #48566c #161b26;
+  display: grid;
+  gap: 8px;
 }
 
 article {
-  border: 1px solid #354057;
-  border-radius: 10px;
-  background: #202736;
-  overflow: hidden;
   min-width: 0;
-  min-height: max-content;
-}
+  min-height: 0;
 
-article.picked {
-  border-color: var(--mint);
-  background: #213b3b;
-}
+  background: #222b3b;
+  border: 1px solid #374255;
+  border-radius: 10px;
 
-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px;
-  min-height: 36px;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
+  overflow: hidden;
 
-input {
-  accent-color: var(--mint);
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  margin: 0;
-  flex-shrink: 0;
-}
-
-small {
-  font-size: 10px;
-  font-weight: 550;
-  color: var(--mint);
-  margin-left: auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 32px;
 }
 
 .thumb {
-  position: relative;
-  display: block;
-  width: 100%;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: #111720;
+
+  min-height: 0;
+
   cursor: zoom-in;
+  background: #10151e;
 }
 
 img {
   display: block;
   width: 100%;
+  height: 100%;
   object-fit: contain;
-  aspect-ratio: 2/3;
-  color: var(--muted);
-  font: 12px system-ui;
 }
 
-.thumb:hover {
-  background: #121c29;
-}
-
-.empty {
-  grid-column: 1/-1;
-  height: auto;
-  min-height: 180px;
-  border: 1px dashed #41566a;
-  border-radius: 12px;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  color: var(--muted);
-}
-
-.empty b {
-  font-size: 16px;
-}
-
-footer {
-  padding-top: 10px;
-  color: var(--muted);
+label {
+  cursor: pointer;
+  padding: 0 6px;
+  font-weight: 600;
   font-size: 12px;
 }
 
-#zoom {
-  flex: 1 1 0;
-  min-height: 0;
-  height: auto;
-  background: #111720;
-  border-radius: 10px;
-  position: relative;
+input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--mint);
 }
 
-#zoom img {
-  height: 100%;
-  width: 100%;
-  object-fit: contain;
+small {
+  font-size: 9px;
+}
+
+footer,
+.empty {
+  color: #acbbd1;
+  font-size: 12px;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #46546b;
+  border-radius: 10px;
+}
+
+/* =========================================
+   CAROUSEL
+========================================= */
+
+#zoom {
+  position: absolute;
+  inset: 0;
+
+  background: #10151e;
+  border-radius: 10px;
+
+  overflow: hidden;
+  outline: none;
+}
+
+#photo {
+  position: absolute;
+  inset: 0 0 46px;
+
   cursor: zoom-out;
+}
+
+#zoom button {
+  background: #121c2ee8;
+}
+
+#zoom button:hover,
+#zoom button[aria-pressed=true] {
+  background: #205146;
+}
+
+.arrow {
+  position: absolute;
+  top: 45%;
+
+  transform: translateY(-50%);
+
+  font-size: 30px;
+  width: 42px;
+  padding: 4px;
+}
+
+#prev {
+  left: 9px;
+}
+
+#next {
+  right: 9px;
 }
 
 #close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  right: 9px;
+  top: 9px;
+  font-size: 18px;
 }
 
-[hidden] {
-  display: none !important;
+.bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  height: 46px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
+
+#quality {
+  font-size: 11px;
+  color: #aebacf;
+}
+
 </style>
 
 <section>
@@ -255,46 +275,152 @@ footer {
     <button id="clear">Clear selection</button>
   </nav>
 
-  <main></main>
+  <div class="stage">
 
-  <div id="zoom" hidden>
-    <img alt="Full preview">
-    <button id="close">Close ×</button>
+    <main></main>
+
+    <div id="zoom" hidden tabindex="-1">
+
+      <div id="photo"></div>
+
+      <button
+        class="arrow"
+        id="prev"
+        aria-label="Previous"
+      >‹</button>
+
+      <button
+        class="arrow"
+        id="next"
+        aria-label="Next"
+      >›</button>
+
+      <button
+        id="close"
+        aria-label="Close"
+      >×</button>
+
+      <div class="bar">
+
+        <b id="count"></b>
+
+        <span id="quality"></span>
+
+        <button id="pick"></button>
+
+      </div>
+
+    </div>
+
   </div>
 
   <footer></footer>
 
-</section>`;
+</section>
+`;
 
 function create(node, name) {
-  const host = document.createElement("div"),
-    root = host.attachShadow({ mode: "open" });
+
+  const host = document.createElement("div");
+
+  const root = host.attachShadow({
+    mode: "open",
+  });
 
   root.innerHTML = template;
 
-  const $ = (s) => root.querySelector(s),
-    grid = $("main"),
-    zoom = $("#zoom");
+  const $ = (s) => root.querySelector(s);
 
-  let state = initial(),
-    latest = [],
-    broken = false;
+  const grid = $("main");
+  const zoom = $("#zoom");
+  const photo = $("#photo");
 
-  function close() {
-    zoom.hidden = true;
-    grid.hidden = false;
-    $("#zoom img").removeAttribute("src");
+  let state = initial();
+
+  let latest = [];
+  let index = -1;
+  let timer;
+  let ticket = 0;
+
+  const cache = new Map();
+
+  const number = (i) =>
+    String(i + 1).padStart(2, "0");
+
+  /* =========================================
+     SMART GRID LAYOUT
+  ========================================= */
+
+  function fit() {
+
+    const n = state.rows.length;
+
+    const w = grid.clientWidth;
+    const h = grid.clientHeight;
+
+    if (!w || !h) return;
+
+    const max = Math.min(
+      n,
+      Math.max(
+        1,
+        Math.floor((w + 8) / 110)
+      )
+    );
+
+    let best = -1;
+    let cols = Math.max(1, max);
+
+    for (let c = 1; c <= max; c++) {
+
+      const r = Math.ceil(n / c);
+
+      const x = (w + 8) / c - 10;
+      const y = (h + 8) / r - 42;
+
+      if (y < 100) continue;
+
+      // Maximize visible image size.
+      // Penalize unnecessary empty slots.
+
+      const score =
+        Math.min(x, y * 2 / 3) *
+        Math.sqrt(n / (c * r));
+
+      if (score > best) {
+        best = score;
+        cols = c;
+      }
+
+    }
+
+    grid.style.gridTemplateColumns =
+      "repeat(" + cols + ", minmax(0, 1fr))";
+
+    grid.style.gridAutoRows =
+      best < 0 && n
+        ? "190px"
+        : "minmax(0, 1fr)";
+
   }
 
-  $("#close").onclick = close;
-  $("#zoom img").onclick = close;
+  new ResizeObserver(fit).observe(grid);
+
+  /* =========================================
+     INTERFACE STATE
+  ========================================= */
 
   function refresh() {
-    const all = state.mode === "all",
-      count = state.picked.length,
-      n = state.rows.length;
 
-    $("#all").setAttribute("aria-pressed", String(all));
+    const all = state.mode === "all";
+
+    const n = state.rows.length;
+    const picked = state.picked;
+
+    $("#all").setAttribute(
+      "aria-pressed",
+      String(all)
+    );
 
     $("#selected").setAttribute(
       "aria-pressed",
@@ -302,45 +428,82 @@ function create(node, name) {
     );
 
     $("#selected").disabled = !n;
-    $("#clear").disabled = !count;
+
+    $("#clear").disabled = !picked.length;
 
     $("output").textContent = all
       ? "All prompts"
-      : count + " / " + n + " selected";
+      : picked.length + " / " + n + " selected";
 
-    $("footer").textContent = broken
-      ? "Review data unavailable. Choose Full run to reset."
-      : all
-        ? "Run generates the entire incoming list. Previous files are kept."
-        : count
-          ? "Run regenerates slots " + state.picked.join(", ") + "."
-          : "Tick slots to regenerate. Click a preview to enlarge.";
+    $("footer").textContent =
+      index >= 0
+        ? "← → Navigate · Space Select · Esc Close"
+        : all
+          ? "Run generates the entire list."
+          : picked.length
+            ? "Run regenerates " +
+              picked.length +
+              " selected slots."
+            : "Select slots or choose Full run before running.";
 
-    for (const el of grid.querySelectorAll("input")) {
-      el.checked = state.picked.includes(Number(el.value));
+    for (const box of grid.querySelectorAll("input")) {
 
-      el.closest("article").classList.toggle(
-        "picked",
-        el.checked
+      box.checked = picked.includes(
+        Number(box.value)
       );
+
+      box.closest("article").classList.toggle(
+        "active",
+        box.checked
+      );
+
     }
+
+    const on = picked.includes(index + 1);
+
+    $("#pick").textContent = on
+      ? "✓ Selected"
+      : "Select";
+
+    $("#pick").setAttribute(
+      "aria-pressed",
+      String(on)
+    );
+
   }
 
   function edit(mode, picked) {
+
     node.graph?.beforeChange?.();
 
     state.mode = mode;
-    state.picked = picked.sort((a, b) => a - b);
 
-    if (mode === "all") broken = false;
+    state.picked = picked.sort(
+      (a, b) => a - b
+    );
 
     refresh();
 
     node.graph?.afterChange?.();
+
     node.setDirtyCanvas?.(true, true);
+
   }
 
-  $("#all").onclick = () => edit("all", []);
+  function toggle(i) {
+
+    const ids = new Set(state.picked);
+
+    if (!ids.delete(i + 1)) {
+      ids.add(i + 1);
+    }
+
+    edit("selected", [...ids]);
+
+  }
+
+  $("#all").onclick = () =>
+    edit("all", []);
 
   $("#selected").onclick = () =>
     edit("selected", state.picked);
@@ -348,134 +511,423 @@ function create(node, name) {
   $("#clear").onclick = () =>
     edit("selected", []);
 
+  /* =========================================
+     IMAGE LOADING AND CACHE
+  ========================================= */
+
+  function url(i) {
+
+    const f = state.rows[i].file;
+
+    return api.apiURL(
+      "/view?" +
+        new URLSearchParams({
+          filename: f.filename,
+          subfolder: f.subfolder || "",
+          type: "output",
+        })
+    );
+
+  }
+
+  function load(i, priority) {
+
+    const key = url(i);
+
+    let img = cache.get(key);
+
+    if (!img) {
+
+      img = new Image();
+
+      img.decoding = "async";
+      img.fetchPriority = priority;
+      img.alt = "Slot " + number(i);
+      img.src = key;
+
+      cache.set(key, img);
+
+    }
+
+    if (priority === "high") {
+      img.fetchPriority = "high";
+    }
+
+    return img;
+
+  }
+
+  /* =========================================
+     CAROUSEL
+  ========================================= */
+
+  function show(i) {
+
+    const n = state.rows.length;
+
+    if (!n) return;
+
+    // Circular navigation.
+
+    index = (i + n) % n;
+
+    const current = index;
+    const id = ++ticket;
+
+    clearTimeout(timer);
+
+    zoom.hidden = false;
+
+    zoom.focus({
+      preventScroll: true,
+    });
+
+    $("#count").textContent =
+      "#" + number(index) + " / " + n;
+
+    $("#prev").disabled = n === 1;
+    $("#next").disabled = n === 1;
+
+    const neighbours = [
+      (index + n - 1) % n,
+      (index + 1) % n,
+    ];
+
+    // Keep only the current, previous
+    // and next full-resolution images.
+
+    const keep = new Set(
+      [index, ...neighbours].map(url)
+    );
+
+    for (const key of cache.keys()) {
+
+      if (!keep.has(key)) {
+        cache.delete(key);
+      }
+
+    }
+
+    // Display the existing thumbnail immediately.
+
+    const preview = grid.children[index]
+      .querySelector("img")
+      .cloneNode();
+
+    preview.loading = "eager";
+
+    photo.replaceChildren(preview);
+
+    $("#quality").textContent = "Preview";
+
+    // Load the original image asynchronously.
+
+    const full = load(index, "high");
+
+    full.decode()
+      .then(() => {
+
+        // Prevent older requests from replacing
+        // a newer image during fast navigation.
+
+        if (ticket !== id) return;
+
+        photo.replaceChildren(full);
+
+        $("#quality").textContent = "Original";
+
+      })
+      .catch(() => {
+
+        if (ticket !== id) return;
+
+        cache.delete(url(current));
+
+        $("#quality").textContent =
+          "Preview only";
+
+      });
+
+    // Preload adjacent images after navigation settles.
+
+    timer = setTimeout(() => {
+
+      if (ticket === id) {
+
+        for (const j of neighbours) {
+          load(j, "low");
+        }
+
+      }
+
+    }, 180);
+
+    refresh();
+
+  }
+
+  function close() {
+
+    ticket++;
+
+    clearTimeout(timer);
+
+    zoom.hidden = true;
+
+    photo.replaceChildren();
+
+    index = -1;
+
+    refresh();
+
+  }
+
+  $("#prev").onclick = () =>
+    show(index - 1);
+
+  $("#next").onclick = () =>
+    show(index + 1);
+
+  $("#close").onclick = close;
+
+  photo.onclick = close;
+
+  $("#pick").onclick = () => {
+
+    toggle(index);
+
+    zoom.focus({
+      preventScroll: true,
+    });
+
+  };
+
+  /* =========================================
+     KEYBOARD NAVIGATION
+  ========================================= */
+
+  function keys(e) {
+
+    if (
+      index < 0 ||
+      !host.isConnected ||
+      !host.matches(":focus-within")
+    ) {
+      return;
+    }
+
+    if (
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey
+    ) {
+      return;
+    }
+
+    if (
+      ![
+        "ArrowLeft",
+        "ArrowRight",
+        "Escape",
+        " ",
+      ].includes(e.key)
+    ) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (e.key === "Escape") {
+
+      close();
+
+    } else if (e.key === " ") {
+
+      if (!e.repeat) {
+        toggle(index);
+      }
+
+    } else {
+
+      show(
+        index +
+        (e.key === "ArrowRight" ? 1 : -1)
+      );
+
+    }
+
+  }
+
+  host.addEventListener("focusin", () =>
+    window.addEventListener(
+      "keydown",
+      keys,
+      true
+    )
+  );
+
+  host.addEventListener("focusout", () =>
+    window.removeEventListener(
+      "keydown",
+      keys,
+      true
+    )
+  );
+
+  /* =========================================
+     GALLERY RENDERING
+  ========================================= */
+
   function draw() {
+
     const y = grid.scrollTop;
 
     close();
-    grid.replaceChildren();
+
+    cache.clear();
 
     if (!state.rows.length) {
+
       grid.innerHTML = `
         <div class="empty">
-          <b>Ready for your first run</b>
-          <span>
-            Generate the list, then tick individual slots.
-          </span>
+          Choose Full run to generate your dataset.
         </div>
       `;
-    }
 
-    for (const [index, row] of state.rows.entries()) {
-      const id = index + 1,
-        num = String(id).padStart(2, "0"),
-        file = row.file;
+    } else {
 
-      const tile = document.createElement("article");
+      grid.querySelector(".empty")?.remove();
 
-      tile.innerHTML = `
-        <button class="thumb">
-          <img loading="lazy">
-        </button>
-        <label>
-          <input type="checkbox">
-          <span></span>
-          <small></small>
-        </label>
-      `;
-
-      const img = tile.querySelector("img"),
-        box = tile.querySelector("input");
-
-      const url = api.apiURL(
-        "/view?" +
-          new URLSearchParams({
-            filename: file.filename,
-            subfolder: file.subfolder || "",
-            type: "output",
-          })
-      );
-
-      img.alt = "Slot " + num;
-
-      img.onerror = () => {
-        img.alt = "File unavailable · " + num;
-      };
-
-      img.src = url + "&preview=webp;80";
-
-      tile.querySelector("button").title =
-        "Enlarge slot " + num;
-
-      tile.querySelector("button").onclick = () => {
-        grid.hidden = true;
-        zoom.hidden = false;
-
-        $("#zoom img").src = url;
-        $("#close").textContent = "#" + num + "   ×";
-      };
-
-      tile.querySelector("span").textContent =
-        "#" + num;
-
-      if (latest.includes(id)) {
-        tile.querySelector("small").textContent = "NEW";
+      while (
+        grid.children.length > state.rows.length
+      ) {
+        grid.lastElementChild.remove();
       }
 
-      box.value = id;
+      state.rows.forEach((row, i) => {
 
-      box.onchange = () =>
-        edit(
-          "selected",
-          box.checked
-            ? [...state.picked, id]
-            : state.picked.filter((v) => v !== id)
-        );
+        let tile = grid.children[i];
 
-      grid.append(tile);
+        // Reuse existing tiles where possible.
+
+        if (!tile) {
+
+          tile = document.createElement("article");
+
+          tile.innerHTML = `
+            <button class="thumb">
+              <img
+                loading="lazy"
+                decoding="async"
+              >
+            </button>
+
+            <label>
+              <input type="checkbox">
+              <span></span>
+              <small></small>
+            </label>
+          `;
+
+          tile.querySelector("span").textContent =
+            "#" + number(i);
+
+          const box = tile.querySelector("input");
+
+          box.value = i + 1;
+
+          box.onchange = () => toggle(i);
+
+          tile.querySelector("button").onclick =
+            () => show(i);
+
+          grid.append(tile);
+
+        }
+
+        const img = tile.querySelector("img");
+
+        const src =
+          url(i) + "&preview=webp;80";
+
+        img.alt = "Slot " + number(i);
+
+        // Only reload changed images.
+
+        if (img.getAttribute("src") !== src) {
+          img.src = src;
+        }
+
+        tile.querySelector("small").textContent =
+          latest.includes(i + 1)
+            ? "NEW"
+            : "";
+
+      });
+
     }
 
     refresh();
+
+    fit();
+
     grid.scrollTop = y;
+
   }
 
-  const serialize = () => JSON.stringify(state);
+  /* =========================================
+     WORKFLOW SERIALIZATION
+  ========================================= */
+
+  const serialize = () =>
+    JSON.stringify(state);
 
   function restore(raw) {
+
     if (raw === serialize()) return;
 
     try {
-      const saved = JSON.parse(raw);
+
+      const data = JSON.parse(raw);
 
       if (
-        !["all", "selected"].includes(saved.mode) ||
-        !Array.isArray(saved.picked) ||
-        !saved.rows.every(
-          (r) => typeof r.file.filename === "string"
+        !["all", "selected"].includes(data.mode) ||
+        !Array.isArray(data.picked) ||
+        !data.rows.every(
+          (r) =>
+            typeof r.file.filename === "string"
         )
       ) {
         throw Error();
       }
 
-      state = saved;
-      broken = false;
+      state = data;
+
     } catch {
+
       state = {
         ...initial(),
         mode: "selected",
       };
 
-      broken = true;
     }
 
     latest = [];
+
     draw();
+
   }
 
+  /* =========================================
+     RECEIVE GENERATED IMAGES
+  ========================================= */
+
   function accept(data) {
+
     if (
-      !data ||
-      data.parent !== state.revision ||
-      !data.rows?.length
+      !data?.rows?.length ||
+      data.parent !== state.revision
     ) {
       return;
     }
@@ -487,14 +939,19 @@ function create(node, name) {
       rows: data.rows,
     };
 
-    latest = data.ids;
-    broken = false;
+    latest = data.ids || [];
 
     draw();
 
     node.setDirtyCanvas?.(true, true);
+
     node.graph?.change?.();
+
   }
+
+  /* =========================================
+     COMFYUI EVENT HANDLING
+  ========================================= */
 
   for (const ev of [
     "pointerdown",
@@ -505,9 +962,11 @@ function create(node, name) {
     "keydown",
     "keyup",
   ]) {
+
     host.addEventListener(ev, (e) =>
       e.stopPropagation()
     );
+
   }
 
   const widget = node.addDOMWidget(
@@ -517,8 +976,10 @@ function create(node, name) {
     {
       serialize: true,
       hideOnZoom: false,
+
       getValue: serialize,
       setValue: restore,
+
       getMinHeight: () => 360,
       getHeight: () => "100%",
     }
@@ -536,55 +997,83 @@ function create(node, name) {
   draw();
 
   return { widget };
+
 }
+
+/* =========================================
+   DATASET SAVE CONNECTION
+========================================= */
 
 function receive(save, output) {
+
   const data = output?.ten_sor_review?.[0];
 
-  if (!data) return;
+  if (data) {
 
-  const review = save.getInputNode?.(1);
+    panels.get(
+      save.getInputNode?.(1)
+    )?.(data);
 
-  if (review) {
-    panels.get(review)?.(data);
   }
+
 }
 
+/* =========================================
+   EXTENSION REGISTRATION
+========================================= */
+
 app.registerExtension({
+
   name: "10sorLabs.DatasetReview",
 
   getCustomWidgets() {
+
     return {
       TENSORLABS_REVIEW: create,
     };
+
   },
 
   beforeRegisterNodeDef(Node, data) {
-    if (![SAVE, REVIEW].includes(data.name)) return;
 
-    const proto = Node.prototype,
-      created = proto.onNodeCreated;
+    if (![SAVE, REVIEW].includes(data.name)) {
+      return;
+    }
+
+    const proto = Node.prototype;
+
+    const created = proto.onNodeCreated;
 
     proto.onNodeCreated = function (...args) {
-      const result = created?.apply(this, args);
+
+      const result =
+        created?.apply(this, args);
 
       this.color = "#2A2F3A";
       this.bgcolor = "#161B26";
 
       if (data.name === REVIEW) {
+
         this.setSize([
           Math.max(760, this.size[0]),
           710,
         ]);
+
       }
 
       return result;
+
     };
 
     if (data.name === SAVE) {
+
       const executed = proto.onExecuted;
 
-      proto.onExecuted = function (output, ...args) {
+      proto.onExecuted = function (
+        output,
+        ...args
+      ) {
+
         const result = executed?.call(
           this,
           output,
@@ -594,21 +1083,36 @@ app.registerExtension({
         receive(this, output);
 
         return result;
+
       };
+
     }
+
   },
 
   setup() {
-    api.addEventListener("executed", ({ detail }) => {
-      if (!detail?.output?.ten_sor_review) return;
 
-      const save =
-        app.graph?.getNodeById(detail.node) ??
-        app.graph?.getNodeById(Number(detail.node));
+    api.addEventListener(
+      "executed",
+      ({ detail }) => {
 
-      if (save?.type === SAVE) {
-        receive(save, detail.output);
+        if (!detail?.output?.ten_sor_review) {
+          return;
+        }
+
+        const save =
+          app.graph?.getNodeById(detail.node) ??
+          app.graph?.getNodeById(Number(detail.node));
+
+        if (save?.type === SAVE) {
+
+          receive(save, detail.output);
+
+        }
+
       }
-    });
+    );
+
   },
+
 });
